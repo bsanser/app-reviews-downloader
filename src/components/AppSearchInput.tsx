@@ -1,17 +1,11 @@
 
-import React, { useState, useRef, useEffect } from "react";
-import { Command } from "@/components/ui/command";
-import { 
-  CommandDialog, 
-  CommandEmpty, 
-  CommandGroup, 
-  CommandInput, 
-  CommandItem, 
-  CommandList 
-} from "@/components/ui/command";
-import { APPS_INFO } from "@/utils/constants";
-import { AppInfo, SelectedApp } from "@/utils/types";
+import React, { useState, FormEvent } from "react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
+import { SelectedApp } from "@/utils/types";
+import { Card } from "@/components/ui/card";
+import { useAppSearch } from "@/hooks/useAppSearch";
 
 interface AppSearchInputProps {
   onAppSelect: (app: SelectedApp) => void;
@@ -19,80 +13,85 @@ interface AppSearchInputProps {
 }
 
 export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const { searchResults, isSearching, error, searchApp, resetSearch } = useAppSearch();
 
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen((open) => !open);
-      }
-    };
-    document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
-  }, []);
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (searchTerm.trim()) {
+      searchApp(searchTerm.trim());
+    }
+  };
 
-  const filteredApps = search
-    ? APPS_INFO.filter((app) => 
-        app.name.toLowerCase().includes(search.toLowerCase()) ||
-        app.developer.toLowerCase().includes(search.toLowerCase())
-      )
-    : APPS_INFO;
-
-  const handleSelect = (app: AppInfo) => {
-    onAppSelect({
-      id: app.id,
-      name: app.name,
-      icon: app.icon,
-    });
-    setOpen(false);
-    setSearch("");
+  const handleSelectApp = (app: SelectedApp) => {
+    onAppSelect(app);
+    resetSearch();
+    setSearchTerm("");
   };
 
   return (
-    <>
-      <Button
-        variant="outline"
-        onClick={() => setOpen(true)}
-        className="w-full justify-between border-dashed border-harvest text-harvest hover:text-harvest-dark hover:border-harvest-dark"
-        disabled={disabled}
-      >
-        <span>Search App Store apps</span>
-        <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground ml-2">
-          <span className="text-xs">⌘</span>K
-        </kbd>
-      </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput 
-          ref={inputRef}
-          placeholder="Search App Store apps..." 
-          value={search}
-          onValueChange={setSearch}
+    <div className="space-y-4">
+      <form onSubmit={handleSubmit} className="flex gap-2">
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Enter app name..."
+          disabled={disabled || isSearching}
+          className="flex-1"
         />
-        <CommandList>
-          <CommandEmpty>No app found.</CommandEmpty>
-          <CommandGroup heading="Apps">
-            {filteredApps.map((app) => (
-              <CommandItem
-                key={app.id}
-                value={app.name}
-                onSelect={() => handleSelect(app)}
-                className="flex items-center"
-              >
-                <img 
-                  src={app.icon} 
-                  alt={`${app.name} icon`}
-                  className="w-6 h-6 mr-2 rounded-md"
-                />
-                <span className="font-medium">{app.name}</span>
-                <span className="ml-2 text-xs text-muted-foreground">by {app.developer}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </CommandDialog>
-    </>
+        <Button type="submit" disabled={disabled || isSearching || !searchTerm.trim()}>
+          <Search className="mr-2 h-4 w-4" />
+          Search
+        </Button>
+      </form>
+
+      {isSearching && (
+        <div className="text-center py-4 text-muted-foreground">
+          <p>Searching for "{searchTerm}"...</p>
+        </div>
+      )}
+
+      {error && (
+        <div className="text-center py-4 text-destructive">
+          <p>{error}</p>
+        </div>
+      )}
+
+      {searchResults && (
+        <Card className="p-4">
+          <div className="text-sm font-medium mb-2">Found this app:</div>
+          <div 
+            className="flex items-center gap-3 p-2 hover:bg-muted rounded-md cursor-pointer"
+            onClick={() => handleSelectApp(searchResults)}
+          >
+            <img 
+              src={searchResults.icon} 
+              alt={`${searchResults.name} icon`}
+              className="w-10 h-10 rounded-lg"
+            />
+            <div>
+              <div className="font-medium">{searchResults.name}</div>
+              <div className="text-xs text-muted-foreground">Is this the app you were looking for?</div>
+            </div>
+          </div>
+          <div className="mt-2 flex justify-between">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={resetSearch}
+            >
+              No, search again
+            </Button>
+            <Button 
+              size="sm" 
+              onClick={() => handleSelectApp(searchResults)}
+            >
+              Yes, add this app
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
   );
 }

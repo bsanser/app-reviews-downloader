@@ -26,3 +26,10 @@ export interface ProcessingState {
   results: ReviewSummary[];
   error?: string;
 }
+
+export interface AppSearchResult {
+  id: string;
+  name: string;
+  icon: string;
+  developer?: string;
+}
