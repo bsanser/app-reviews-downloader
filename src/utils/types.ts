@@ -33,3 +33,7 @@ export interface AppSearchResult {
   icon: string;
   developer?: string;
 }
+
+export interface AppSearchResponse {
+  results: AppSearchResult[];
+}

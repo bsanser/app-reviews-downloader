@@ -2,7 +2,7 @@
 import React, { useState, FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search } from "lucide-react";
+import { Search, ImageOff } from "lucide-react";
 import { SelectedApp } from "@/utils/types";
 import { Card } from "@/components/ui/card";
 import { useAppSearch } from "@/hooks/useAppSearch";
@@ -14,7 +14,15 @@ interface AppSearchInputProps {
 
 export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const { searchResults, isSearching, error, searchApp, resetSearch } = useAppSearch();
+  const { 
+    currentResult, 
+    isSearching, 
+    error, 
+    searchApp, 
+    resetSearch, 
+    nextResult,
+    hasMoreResults
+  } = useAppSearch();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -27,6 +35,14 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
     onAppSelect(app);
     resetSearch();
     setSearchTerm("");
+  };
+
+  const handleTryNext = () => {
+    nextResult();
+  };
+
+  const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    e.currentTarget.src = "/placeholder.svg";
   };
 
   return (
@@ -58,34 +74,51 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
         </div>
       )}
 
-      {searchResults && (
+      {currentResult && (
         <Card className="p-4">
           <div className="text-sm font-medium mb-2">Found this app:</div>
           <div 
             className="flex items-center gap-3 p-2 hover:bg-muted rounded-md cursor-pointer"
-            onClick={() => handleSelectApp(searchResults)}
+            onClick={() => handleSelectApp({
+              id: currentResult.id,
+              name: currentResult.name,
+              icon: currentResult.icon
+            })}
           >
-            <img 
-              src={searchResults.icon} 
-              alt={`${searchResults.name} icon`}
-              className="w-10 h-10 rounded-lg"
-            />
+            {currentResult.icon ? (
+              <img 
+                src={currentResult.icon} 
+                alt={`${currentResult.name} icon`}
+                className="w-10 h-10 rounded-lg object-contain"
+                onError={handleImageError}
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                <ImageOff className="h-5 w-5 text-muted-foreground" />
+              </div>
+            )}
             <div>
-              <div className="font-medium">{searchResults.name}</div>
-              <div className="text-xs text-muted-foreground">Is this the app you were looking for?</div>
+              <div className="font-medium">{currentResult.name}</div>
+              {currentResult.developer && (
+                <div className="text-xs text-muted-foreground">{currentResult.developer}</div>
+              )}
             </div>
           </div>
           <div className="mt-2 flex justify-between">
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={resetSearch}
+              onClick={hasMoreResults ? handleTryNext : resetSearch}
             >
-              No, search again
+              {hasMoreResults ? "Try next result" : "No, search again"}
             </Button>
             <Button 
               size="sm" 
-              onClick={() => handleSelectApp(searchResults)}
+              onClick={() => handleSelectApp({
+                id: currentResult.id,
+                name: currentResult.name,
+                icon: currentResult.icon
+              })}
             >
               Yes, add this app
             </Button>
