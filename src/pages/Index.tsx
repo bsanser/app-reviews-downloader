@@ -164,7 +164,7 @@ const Index = () => {
                 className="w-full"
               >
                 <Download className="mr-2 h-4 w-4" />
-                Harvest Reviews
+                Download Reviews
               </Button>
             </CardFooter>
           )}
