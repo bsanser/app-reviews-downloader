@@ -16,14 +16,14 @@ export function ResultsSummary({ results, onReset, onDownload, error }: ResultsS
     return (
       <div className="flex flex-col items-center space-y-6 p-6 animate-fade-in">
         <img 
-          src="https://i.imgur.com/LmcZ5rU.jpg" 
+          src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Em_-_Hydrochoerus_hydrochaeris_-_1.jpg/640px-Em_-_Hydrochoerus_hydrochaeris_-_1.jpg" 
           alt="Confused capybara" 
-          className="w-48 h-48 object-cover rounded-full border-4 border-harvest" 
+          className="w-48 h-48 object-cover rounded-full  border-harvest" 
         />
         <div className="text-center">
-          <h3 className="text-xl font-bold text-destructive mb-2">Oops! Something went wrong</h3>
-          <p className="mb-4 text-muted-foreground">{error || "Failed to harvest app reviews. Don't worry, even capybaras have bad days!"}</p>
-          <p className="text-sm font-medium">Sometimes, like everything in life, it's just a matter of trying at the right time.</p>
+          <h3 className="text-xl font-bold mb-2">Oops! Something went wrong</h3>
+          <p className="mb-4">{error || "Failed to harvest app reviews. Don't worry, even capybaras have bad days!"}</p>
+  
         </div>
         <Button onClick={onReset} variant="default">Try Again</Button>
       </div>
@@ -55,7 +55,7 @@ export function ResultsSummary({ results, onReset, onDownload, error }: ResultsS
               <p className="font-medium">{result.appName}</p>
               {result.status === "success" ? (
                 <p className="text-sm text-muted-foreground">
-                  Downloaded {result.totalReviews} reviews from {result.countryCount} different countries
+                  Found {result.totalReviews} reviews from {result.countryCount} different countries
                 </p>
               ) : (
                 <p className="text-sm text-destructive">Download failed</p>
@@ -67,7 +67,7 @@ export function ResultsSummary({ results, onReset, onDownload, error }: ResultsS
       
       <div className="flex flex-col sm:flex-row gap-4 justify-center">
         <Button onClick={onReset} variant="outline">
-          Harvest More Reviews
+          Get More Reviews
         </Button>
         {anySuccessful && (
           <Button onClick={onDownload} variant="default">

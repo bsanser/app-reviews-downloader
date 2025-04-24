@@ -17,6 +17,7 @@ export interface ReviewSummary {
   totalReviews: number;
   countryCount: number;
   status: "success" | "failed";
+  spreadsheet?: string;
 }
 
 export interface ProcessingState {
@@ -24,7 +25,8 @@ export interface ProcessingState {
   progress: number;
   status: string;
   results: ReviewSummary[];
-  error?: string;
+  error?: string | null;
+  hasFinished?: boolean; 
 }
 
 export interface AppSearchResult {

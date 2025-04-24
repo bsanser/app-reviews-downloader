@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { AppSearchInput } from "@/components/AppSearchInput";
 import { SelectedAppsList } from "@/components/SelectedAppsList";
 import { ProcessingIndicator } from "@/components/ProcessingIndicator";
@@ -17,13 +16,12 @@ const Index = () => {
     progress: 0,
     status: "",
     results: [],
+    error: null,
+    hasFinished: false,
   });
 
   const handleAppSelect = (app: SelectedApp) => {
-    // Don't add if already in the list
-    if (selectedApps.some((a) => a.id === app.id)) {
-      return;
-    }
+    if (selectedApps.some((a) => a.id === app.id)) return;
     setSelectedApps([...selectedApps, app]);
   };
 
@@ -33,21 +31,21 @@ const Index = () => {
 
   const handleDownload = () => {
     if (selectedApps.length === 0) return;
-    
-    // Start the processing animation
+
     setProcessing({
       isProcessing: true,
       progress: 0,
       status: "Initializing review harvester...",
       results: [],
+      error: null,
+      hasFinished: false,
     });
 
-    // Simulate progress updates
     const progressInterval = setInterval(() => {
       setProcessing((prev) => {
         const newProgress = Math.min(prev.progress + Math.floor(Math.random() * 5) + 1, 95);
         let newStatus = prev.status;
-        
+
         if (newProgress > 10 && newProgress <= 30) {
           newStatus = "Connecting to App Store servers...";
         } else if (newProgress > 30 && newProgress <= 60) {
@@ -57,49 +55,48 @@ const Index = () => {
         } else if (newProgress > 85) {
           newStatus = "Generating spreadsheet...";
         }
-        
+
         return { ...prev, progress: newProgress, status: newStatus };
       });
     }, 200);
 
-    // Fetch reviews
     fetchAppReviews(selectedApps)
       .then(({ results, error }) => {
         clearInterval(progressInterval);
-        
-        // Complete the progress animation
-        setProcessing((prev) => ({ 
-          ...prev, 
+
+        const success = !!results && results.length > 0;
+
+        setProcessing({
+          isProcessing: false,
           progress: 100,
-          status: "Completed!",
+          status: success ? "Completed!" : "No reviews found.",
           results: results || [],
-          error
-        }));
-        
-        // After a short delay, show the results
-        setTimeout(() => {
-          setProcessing((prev) => ({ 
-            ...prev, 
-            isProcessing: false,
-          }));
-        }, 500);
+          error,
+          hasFinished: true,
+        });
       })
       .catch(() => {
         clearInterval(progressInterval);
-        setProcessing((prev) => ({ 
-          ...prev, 
+        setProcessing({
           isProcessing: false,
-          error: "Something went wrong while harvesting reviews."
-        }));
+          progress: 100,
+          status: "Failed",
+          results: [],
+          error: "Something went wrong while harvesting reviews.",
+          hasFinished: true,
+        });
       });
   };
 
   const handleReset = () => {
+    setSelectedApps([]);
     setProcessing({
       isProcessing: false,
       progress: 0,
       status: "",
       results: [],
+      error: null,
+      hasFinished: false,
     });
   };
 
@@ -111,27 +108,22 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-to-b from-secondary to-background py-12 px-4">
       <div className="max-w-2xl mx-auto space-y-8">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-foreground font-poppins mb-3">ReviewHarvest</h1>
+          <h1 className="text-4xl font-bold text-foreground font-poppins mb-3">App Reviews Retriever</h1>
           <p className="text-xl text-muted-foreground">
-            Harvest app reviews from around the world in seconds!
+          Select apps from the App Store and download their reviews from all around the world to a spreadsheet
           </p>
         </div>
-        
+
         <Card className="border-harvest/20 shadow-lg">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileSpreadsheet className="h-5 w-5 text-harvest" />
-              App Review Harvester
-            </CardTitle>
             <CardDescription>
-              Select apps from the App Store and download their reviews in a spreadsheet
             </CardDescription>
           </CardHeader>
-          
+
           <CardContent>
             {processing.isProcessing ? (
               <ProcessingIndicator progress={processing.progress} status={processing.status} />
-            ) : processing.results.length > 0 || processing.error ? (
+            ) : processing.hasFinished ? (
               <ResultsSummary 
                 results={processing.results} 
                 onReset={handleReset}
@@ -144,7 +136,7 @@ const Index = () => {
                   <label className="text-sm font-medium">Search for apps</label>
                   <AppSearchInput onAppSelect={handleAppSelect} disabled={processing.isProcessing} />
                 </div>
-                
+
                 <div>
                   <div className="flex justify-between items-center mb-2">
                     <label className="text-sm font-medium">Selected Apps</label>
@@ -163,8 +155,8 @@ const Index = () => {
               </div>
             )}
           </CardContent>
-          
-          {!processing.isProcessing && processing.results.length === 0 && !processing.error && (
+
+          {!processing.isProcessing && !processing.hasFinished && (
             <CardFooter>
               <Button 
                 onClick={handleDownload} 
@@ -177,9 +169,9 @@ const Index = () => {
             </CardFooter>
           )}
         </Card>
-        
+
         <footer className="text-center text-sm text-muted-foreground">
-          <p>Created with ❤️ | Personal Project</p>
+          <p>Created with ❤️ and ☕</p>
         </footer>
       </div>
     </div>
