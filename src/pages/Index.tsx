@@ -133,8 +133,9 @@ const Index = () => {
             ) : (
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Search for apps</label>
+                  <label className="text-sm font-medium">Search for iOS apps:</label>
                   <AppSearchInput onAppSelect={handleAppSelect} disabled={processing.isProcessing} />
+                  <p className="text-xs text-muted-foreground"> (Android apps coming soon!)</p>
                 </div>
 
                 <div>
