@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { SelectedApp, AppSearchResult } from '@/utils/types';
 import { searchAppleStore } from '@/utils/api';
@@ -19,7 +18,6 @@ export function useAppSearch() {
       const { results, error, status } = await searchAppleStore(searchTerm);
       
       if (error) {
-        // Handle specific error types
         if (error === "connection_error") {
           setError(`🚫 Connection failed! Could not reach our app search service. 
           
@@ -68,8 +66,13 @@ export function useAppSearch() {
     if (currentResultIndex < searchResults.length - 1) {
       setCurrentResultIndex(prevIndex => prevIndex + 1);
     } else {
-      // If we're at the last result, cycle back to the first one
       setCurrentResultIndex(0);
+    }
+  };
+
+  const previousResult = () => {
+    if (currentResultIndex > 0) {
+      setCurrentResultIndex(prevIndex => prevIndex - 1);
     }
   };
 
@@ -80,11 +83,13 @@ export function useAppSearch() {
   return {
     searchResults,
     currentResult: getCurrentResult(),
+    currentResultIndex,
     isSearching,
     error,
     searchApp,
     resetSearch,
     nextResult,
+    previousResult,
     hasMoreResults: searchResults.length > 1
   };
 }

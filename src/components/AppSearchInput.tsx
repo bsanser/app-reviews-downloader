@@ -17,11 +17,13 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const { 
     currentResult, 
+    currentResultIndex,
     isSearching, 
     error, 
     searchApp, 
     resetSearch, 
     nextResult,
+    previousResult,
     hasMoreResults
   } = useAppSearch();
 
@@ -106,13 +108,24 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
             </div>
           </div>
           <div className="mt-2 flex justify-between">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={hasMoreResults ? handleTryNext : resetSearch}
-            >
-              {hasMoreResults ? "Try next result" : "No, search again"}
-            </Button>
+            <div className="space-x-2">
+              {currentResultIndex > 0 && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={previousResult}
+                >
+                  Previous result
+                </Button>
+              )}
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={hasMoreResults ? handleTryNext : resetSearch}
+              >
+                {hasMoreResults ? "Try next result" : "No, search again"}
+              </Button>
+            </div>
             <Button 
               size="sm" 
               onClick={() => handleSelectApp({
