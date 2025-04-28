@@ -30,13 +30,19 @@ app.get("/api/search-app", async (req, res) => {
     let url;
     if (isAppId) {
       url = `https://apps.apple.com/us/app/id${query}`;
-      console.log(`Searching by app ID: ${query}, URL: ${url}`);
+      console.log("==== App ID Search ====");
+      console.log(`Query: ${query}`);
+      console.log(`URL: ${url}`);
     } else {
       url = `https://www.apple.com/us/search/${encodeURIComponent(query)}?src=globalnav`;
-      console.log(`Searching by app name: ${query}, URL: ${url}`);
+      console.log("==== App Name Search ====");
+      console.log(`Query: ${query}`);
+      console.log(`URL: ${url}`);
     }
 
+    console.log("Navigating to page...");
     await page.goto(url, { waitUntil: "networkidle2" });
+    console.log("Page loaded");
 
     const results = await page.evaluate((isAppId) => {
       if (isAppId) {
@@ -45,7 +51,7 @@ app.get("/api/search-app", async (req, res) => {
         const icon = document.querySelector(".product-hero__media img")?.getAttribute("src");
         const id = window.location.href.match(/id(\d+)/)?.[1];
         
-        console.log("App page data:", { name, icon, id });
+        console.log("App page data found:", { name, icon, id });
         return name && icon && id ? [{ id, name, icon }] : [];
       } else {
         // Search results page scraping
@@ -69,16 +75,16 @@ app.get("/api/search-app", async (req, res) => {
       }
     }, isAppId);
 
+    console.log("Search results:", results);
+    
     if (results.length === 0) {
-      console.log(`No results found for ${isAppId ? "app ID" : "app name"}: ${query}`);
-    } else {
-      console.log(`Found ${results.length} results for ${isAppId ? "app ID" : "app name"}: ${query}`);
+      console.log("No results found");
     }
 
     await browser.close();
     res.json(results);
   } catch (error) {
-    console.error("❌ Puppeteer scraping failed:", error);
+    console.error("Search error details:", error);
     res.status(500).json({ error: "Failed to fetch search results" });
   }
 });
