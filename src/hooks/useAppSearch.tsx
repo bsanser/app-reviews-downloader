@@ -16,15 +16,34 @@ export function useAppSearch() {
     setCurrentResultIndex(0);
     
     try {
-      const results = await searchAppleStore(searchTerm);
+      const { results, error, status } = await searchAppleStore(searchTerm);
+      
+      if (error) {
+        // Handle specific error types
+        if (status && status >= 500) {
+          setError(`🔥 Server's having a meltdown (${status})! Our digital hamsters might be on strike. Try again in a bit.`);
+        } else if (status && status >= 400) {
+          setError(`🤔 Something's fishy with that search (${status}). Maybe try a different app name?`);
+        } else if (error.includes("not found") || results.length === 0) {
+          setError(`😅 No app found with name "${searchTerm}". Try using the exact name from App Store, or search by app ID. 
+          App IDs can be found in the app store URL, like: https://apps.apple.com/gb/app/glimpse-video-storytelling/id969793701.
+          In this example, the ID is 969793701. Give that a try!`);
+        } else {
+          setError(`🤷‍♂️ Well, that didn't work! ${error}. Maybe try again?`);
+        }
+        return;
+      }
+      
       if (results && results.length > 0) {
         setSearchResults(results);
       } else {
-        setError(`No app found with name "${searchTerm}". Try using the exact name from App Store.`);
+        setError(`😕 No app found with name "${searchTerm}". Try using the exact name from App Store, or search by app ID.
+        App IDs can be found in the app store URL, like: https://apps.apple.com/gb/app/glimpse-video-storytelling/id969793701.
+        In this example, the ID is 969793701. Give that a try!`);
       }
     } catch (err) {
-      setError("Error searching for app. Please try again.");
       console.error("Search error:", err);
+      setError("🛑 Error connecting to search service. Is your internet connection ok? Try again in a moment.");
     } finally {
       setIsSearching(false);
     }

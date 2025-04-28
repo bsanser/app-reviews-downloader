@@ -1,17 +1,28 @@
+
 import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 
-
 // Api call to Node server to search the relevant app info in the App Store 
-export const searchAppleStore = async (searchTerm: string): Promise<AppSearchResult[]> => {
+export const searchAppleStore = async (searchTerm: string): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
   try {
     const response = await fetch(`http://localhost:3001/api/search-app?q=${encodeURIComponent(searchTerm)}`);
-    if (!response.ok) throw new Error("Search failed");
+    const status = response.status;
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      const errorMessage = errorData.error || "Search failed";
+      return { results: [], error: errorMessage, status };
+    }
 
     const data: AppSearchResult[] = await response.json();
-    return data;
+    
+    if (!data || data.length === 0) {
+      return { results: [], error: "App not found", status };
+    }
+    
+    return { results: data, status };
   } catch (error) {
     console.error("Error searching App Store:", error);
-    return [];
+    return { results: [], error: "Connection error, please try again later" };
   }
 };
 

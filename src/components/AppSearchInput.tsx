@@ -6,6 +6,7 @@ import { Search, ImageOff } from "lucide-react";
 import { SelectedApp } from "@/utils/types";
 import { Card } from "@/components/ui/card";
 import { useAppSearch } from "@/hooks/useAppSearch";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface AppSearchInputProps {
   onAppSelect: (app: SelectedApp) => void;
@@ -52,7 +53,7 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Enter app name..."
+          placeholder="Enter app name or ID..."
           disabled={disabled || isSearching}
           className="flex-1"
         />
@@ -69,9 +70,9 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
       )}
 
       {error && (
-        <div className="text-center py-4 text-destructive">
-          <p>{error}</p>
-        </div>
+        <Alert variant="destructive" className="text-sm">
+          <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
+        </Alert>
       )}
 
       {currentResult && (
