@@ -3,13 +3,11 @@ import cors from "cors";
 import puppeteer from "puppeteer";
 import { Readable } from "stream";
 
-
 const app = express();
 const PORT = 3001;
 
 app.use(cors());
 app.use(express.json());
-
 
 app.get("/api/search-app", async (req, res) => {
   const query = req.query.q;
@@ -19,33 +17,45 @@ app.get("/api/search-app", async (req, res) => {
 
   try {
     const browser = await puppeteer.launch({
-      headless: "new", // or true if using older Puppeteer
+      headless: "new",
       args: ["--no-sandbox", "--disable-setuid-sandbox"],
     });
     const page = await browser.newPage();
 
-    const url = `https://www.apple.com/us/search/${encodeURIComponent(query)}?src=globalnav`;
+    const isAppId = /^\d+$/.test(query);
+    const url = isAppId
+      ? `https://apps.apple.com/app/id${query}`
+      : `https://www.apple.com/us/search/${encodeURIComponent(query)}?src=globalnav`;
+
     await page.goto(url, { waitUntil: "networkidle2" });
 
-    const results = await page.evaluate(() => {
-      const items = [];
+    const results = await page.evaluate((isAppId) => {
+      if (isAppId) {
+        const name = document.querySelector("h1.product-header__title")?.textContent?.trim();
+        const icon = document.querySelector(".product-hero__media img")?.getAttribute("src");
+        const id = window.location.href.match(/id(\d+)/)?.[1];
 
-      const products = document.querySelectorAll("#exploreCurated .rf-serp-curated-product");
-      products.forEach((el, i) => {
-        const name = el.querySelector("a.rf-serp-productname-link")?.textContent?.trim();
-        const href = el.querySelector("a.rf-serp-productname-link")?.getAttribute("href") || "";
-        const icon = el.querySelector(".rf-serp-productimage img.rf-serp-explore-image")?.getAttribute("src") || "";
+        return name && icon && id ? [{ id, name, icon }] : [];
+      } else {
+        const items = [];
+        const products = document.querySelectorAll("#exploreCurated .rf-serp-curated-product");
+        
+        products.forEach((el, i) => {
+          const name = el.querySelector("a.rf-serp-productname-link")?.textContent?.trim();
+          const href = el.querySelector("a.rf-serp-productname-link")?.getAttribute("href") || "";
+          const icon = el.querySelector(".rf-serp-productimage img.rf-serp-explore-image")?.getAttribute("src") || "";
 
-        const idMatch = href.match(/id(\d+)/);
-        const id = idMatch ? idMatch[1] : `missing-id-${i}`;
+          const idMatch = href.match(/id(\d+)/);
+          const id = idMatch ? idMatch[1] : `missing-id-${i}`;
 
-        if (name && icon && id) {
-          items.push({ id, name, icon });
-        }
-      });
+          if (name && icon && id) {
+            items.push({ id, name, icon });
+          }
+        });
 
-      return items;
-    });
+        return items;
+      }
+    }, isAppId);
 
     await browser.close();
     res.json(results);
@@ -76,7 +86,7 @@ app.get("/api/download/:filename", async (req, res) => {
     }
   });
 
-  app.post("/api/fetch-reviews", async (req, res) => {
+app.post("/api/fetch-reviews", async (req, res) => {
     const apps = req.body.apps;
   
     if (!apps || !Array.isArray(apps)) {
@@ -97,7 +107,7 @@ app.get("/api/download/:filename", async (req, res) => {
       res.status(500).json({ error: "Review fetch failed" });
     }
   });
-  
+
 app.listen(PORT, () => {
   console.log(`✅ Backend running on http://localhost:${PORT}`);
 });
