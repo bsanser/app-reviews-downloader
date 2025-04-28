@@ -20,7 +20,16 @@ export function useAppSearch() {
       
       if (error) {
         // Handle specific error types
-        if (status && status >= 500) {
+        if (error === "connection_error") {
+          setError(`🚫 Connection failed! Could not reach our app search service. 
+          
+          This might happen if:
+          • The server isn't running (try starting it)
+          • Your network connection is down
+          • You're running in an environment where localhost:3001 isn't accessible
+          
+          Try again later or check your server status!`);
+        } else if (status && status >= 500) {
           setError(`🔥 Server's having a meltdown (${status})! Our digital hamsters might be on strike. Try again in a bit.`);
         } else if (status && status >= 400) {
           setError(`🤔 Something's fishy with that search (${status}). Maybe try a different app name?`);

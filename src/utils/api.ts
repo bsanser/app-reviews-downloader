@@ -1,4 +1,3 @@
-
 import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 
 // Api call to Node server to search the relevant app info in the App Store 
@@ -22,7 +21,7 @@ export const searchAppleStore = async (searchTerm: string): Promise<{ results: A
     return { results: data, status };
   } catch (error) {
     console.error("Error searching App Store:", error);
-    return { results: [], error: "Connection error, please try again later" };
+    return { results: [], error: "connection_error", status: 0 };
   }
 };
 
@@ -53,7 +52,6 @@ export const fetchAppReviews = async (
     };
   }
 };
-
 
 export const downloadReviewsSpreadsheet = (
   selectedApps: SelectedApp[],
