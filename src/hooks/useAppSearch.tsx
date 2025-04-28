@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { SelectedApp, AppSearchResult } from '@/utils/types';
 import { searchAppleStore } from '@/utils/api';
@@ -15,6 +16,10 @@ export function useAppSearch() {
     setCurrentResultIndex(0);
     
     try {
+      // Determine if this is likely an app ID search (only digits)
+      const isAppIdSearch = /^\d+$/.test(searchTerm);
+      console.log(`Searching for ${isAppIdSearch ? "app ID" : "app name"}: ${searchTerm}`);
+      
       const { results, error, status } = await searchAppleStore(searchTerm);
       
       if (error) {
@@ -32,9 +37,13 @@ export function useAppSearch() {
         } else if (status && status >= 400) {
           setError(`🤔 Something's fishy with that search (${status}). Maybe try a different app name?`);
         } else if (error.includes("not found") || results.length === 0) {
-          setError(`😅 No app found with name "${searchTerm}". Try using the exact name from App Store, or search by app ID. 
-          App IDs can be found in the app store URL, like: https://apps.apple.com/gb/app/glimpse-video-storytelling/id969793701.
-          In this example, the ID is 969793701. Give that a try!`);
+          if (isAppIdSearch) {
+            setError(`😅 No app found with ID "${searchTerm}". Double-check the app ID and try again.`);
+          } else {
+            setError(`😅 No app found with name "${searchTerm}". Try using the exact name from App Store, or search by app ID. 
+            App IDs can be found in the app store URL, like: https://apps.apple.com/gb/app/glimpse-video-storytelling/id969793701.
+            In this example, the ID is 969793701. Give that a try!`);
+          }
         } else {
           setError(`🤷‍♂️ Well, that didn't work! ${error}. Maybe try again?`);
         }
@@ -43,10 +52,15 @@ export function useAppSearch() {
       
       if (results && results.length > 0) {
         setSearchResults(results);
+        console.log(`Found ${results.length} results:`, results);
       } else {
-        setError(`😕 No app found with name "${searchTerm}". Try using the exact name from App Store, or search by app ID.
-        App IDs can be found in the app store URL, like: https://apps.apple.com/gb/app/glimpse-video-storytelling/id969793701.
-        In this example, the ID is 969793701. Give that a try!`);
+        if (isAppIdSearch) {
+          setError(`😕 No app found with ID "${searchTerm}". Double-check the app ID and try again.`);
+        } else {
+          setError(`😕 No app found with name "${searchTerm}". Try using the exact name from App Store, or search by app ID.
+          App IDs can be found in the app store URL, like: https://apps.apple.com/gb/app/glimpse-video-storytelling/id969793701.
+          In this example, the ID is 969793701. Give that a try!`);
+        }
       }
     } catch (err) {
       console.error("Search error:", err);
@@ -73,6 +87,8 @@ export function useAppSearch() {
   const previousResult = () => {
     if (currentResultIndex > 0) {
       setCurrentResultIndex(prevIndex => prevIndex - 1);
+    } else {
+      setCurrentResultIndex(searchResults.length - 1);
     }
   };
 

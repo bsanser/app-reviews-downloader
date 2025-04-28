@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import puppeteer from "puppeteer";
@@ -22,21 +23,32 @@ app.get("/api/search-app", async (req, res) => {
     });
     const page = await browser.newPage();
 
+    // Check if query contains only digits (app ID)
     const isAppId = /^\d+$/.test(query);
-    const url = isAppId
-      ? `https://apps.apple.com/app/id${query}`
-      : `https://www.apple.com/us/search/${encodeURIComponent(query)}?src=globalnav`;
+    
+    // Use different URLs based on whether it's an ID or name search
+    let url;
+    if (isAppId) {
+      url = `https://apps.apple.com/us/app/id${query}`;
+      console.log(`Searching by app ID: ${query}, URL: ${url}`);
+    } else {
+      url = `https://www.apple.com/us/search/${encodeURIComponent(query)}?src=globalnav`;
+      console.log(`Searching by app name: ${query}, URL: ${url}`);
+    }
 
     await page.goto(url, { waitUntil: "networkidle2" });
 
     const results = await page.evaluate((isAppId) => {
       if (isAppId) {
+        // Direct app page scraping
         const name = document.querySelector("h1.product-header__title")?.textContent?.trim();
         const icon = document.querySelector(".product-hero__media img")?.getAttribute("src");
         const id = window.location.href.match(/id(\d+)/)?.[1];
-
+        
+        console.log("App page data:", { name, icon, id });
         return name && icon && id ? [{ id, name, icon }] : [];
       } else {
+        // Search results page scraping
         const items = [];
         const products = document.querySelectorAll("#exploreCurated .rf-serp-curated-product");
         
@@ -56,6 +68,12 @@ app.get("/api/search-app", async (req, res) => {
         return items;
       }
     }, isAppId);
+
+    if (results.length === 0) {
+      console.log(`No results found for ${isAppId ? "app ID" : "app name"}: ${query}`);
+    } else {
+      console.log(`Found ${results.length} results for ${isAppId ? "app ID" : "app name"}: ${query}`);
+    }
 
     await browser.close();
     res.json(results);
