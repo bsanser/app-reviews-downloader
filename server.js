@@ -44,11 +44,45 @@ app.get("/api/search-app", async (req, res) => {
     await page.goto(url, { waitUntil: "networkidle2" });
     console.log("Page loaded");
 
+    // Add more detailed logging for page inspection
+    if (isAppId) {
+      const pageTitle = await page.title();
+      console.log(`Page title: ${pageTitle}`);
+      
+      // Log if we're on an error page
+      const isNotFound = await page.evaluate(() => {
+        return document.body.textContent.includes("The page you're looking for cannot be found");
+      });
+      
+      if (isNotFound) {
+        console.log("App ID not found - Apple returned 404 page");
+        await browser.close();
+        return res.json([]);
+      }
+    }
+
     const results = await page.evaluate((isAppId) => {
       if (isAppId) {
-        // Direct app page scraping
-        const name = document.querySelector("h1.product-header__title")?.textContent?.trim();
-        const icon = document.querySelector(".product-hero__media img")?.getAttribute("src");
+        // Direct app page scraping with improved selectors
+        const name = document.querySelector("h1.product-header__title")?.textContent?.trim() || 
+                    document.querySelector("h1.app-header__title")?.textContent?.trim();
+        
+        // Try different possible selectors for the app icon
+        const iconSelectors = [
+          ".product-hero__media img", 
+          ".app-header__image img",
+          ".we-artwork__image"
+        ];
+        
+        let icon = null;
+        for (const selector of iconSelectors) {
+          const img = document.querySelector(selector);
+          if (img && img.getAttribute("src")) {
+            icon = img.getAttribute("src");
+            break;
+          }
+        }
+        
         const id = window.location.href.match(/id(\d+)/)?.[1];
         
         console.log("App page data found:", { name, icon, id });
