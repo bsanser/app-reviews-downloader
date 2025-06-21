@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { AppSearchInput } from "@/components/AppSearchInput";
 import { SelectedAppsList } from "@/components/SelectedAppsList";
@@ -108,7 +109,7 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-to-b from-secondary to-background py-12 px-4">
       <div className="max-w-2xl mx-auto space-y-8">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-foreground font-poppins mb-3">App Reviews Retriever</h1>
+          <h1 className="text-4xl font-bold text-foreground mb-3">App Reviews Retriever</h1>
           <p className="text-xl text-muted-foreground">
           Select apps from the App Store and download their reviews from all around the world to a spreadsheet
           </p>

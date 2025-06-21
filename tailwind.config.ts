@@ -1,3 +1,4 @@
+
 import type { Config } from "tailwindcss";
 
 export default {
@@ -19,7 +20,8 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				'poppins': ['Poppins', 'sans-serif'],
+				'lexend': ['Lexend', 'sans-serif'],
+				'sans': ['Lexend', 'sans-serif'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
