@@ -1,9 +1,11 @@
 import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+
 // Api call to Node server to search the relevant app info in the App Store 
 export const searchAppleStore = async (searchTerm: string): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
   try {
-    const response = await fetch(`http://localhost:3001/api/search-app?q=${encodeURIComponent(searchTerm)}`);
+    const response = await fetch(`${API_BASE_URL}/api/search-app?q=${encodeURIComponent(searchTerm)}`);
     const status = response.status;
     
     if (!response.ok) {
@@ -30,7 +32,7 @@ export const fetchAppReviews = async (
   selectedApps: SelectedApp[]
 ): Promise<{ results: ReviewSummary[]; error?: string }> => {
   try {
-    const response = await fetch("http://localhost:3001/api/fetch-reviews", {
+    const response = await fetch(`${API_BASE_URL}/api/fetch-reviews`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -69,7 +71,7 @@ export const downloadReviewsSpreadsheet = (
     }
 
     const encodedFilename = encodeURIComponent(result.spreadsheet);
-    const url = `http://localhost:3001/api/download/${encodedFilename}`;
+    const url = `${API_BASE_URL}/api/download/${encodedFilename}`;
     const link = document.createElement("a");
     link.href = url;
     link.download = result.spreadsheet;

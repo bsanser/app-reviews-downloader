@@ -1,8 +1,10 @@
 from flask import Flask, request, jsonify, send_from_directory
 from generate_reviews import fetch_reviews_for_apps
 import os
+from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)
 
 
 @app.route("/fetch-reviews", methods=["POST"])
