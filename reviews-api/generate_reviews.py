@@ -105,7 +105,6 @@ def sanitize_filename(app_name):
     return re.sub(r"[^a-zA-Z0-9_]+", "_", app_name.lower())
 
 
-
 def save_to_excel(df, app_name):
     output_path = f"ios_{sanitize_filename(app_name)}reviews.xlsx"
 
@@ -116,28 +115,52 @@ def save_to_excel(df, app_name):
 def fetch_reviews_for_apps(apps: List[Dict]):
     country_codes = get_all_country_codes()
     summaries = []
-    for app in apps:
-        app_id = app["id"]
-        app_name = app["name"]
-        print(f"\n📱 Processing {app_name} ({app_id})")
 
-        all_reviews, successful, no_reviews, failed = fetch_reviews_threaded(
-            app_id, country_codes
-        )
-        parsed_reviews = parse_reviews(all_reviews)
-        df = create_pandas_dataframe(parsed_reviews).sort_values(
-            by="date", ascending=False
-        )
-        output_file = save_to_excel(df, app_name)
+    # Create a single Excel file with multiple sheets
+    with pd.ExcelWriter(f"ios_multiple_apps_reviews.xlsx", engine="openpyxl") as writer:
+        for app in apps:
+            app_id = app["id"]
+            app_name = app["name"]
+            print(f"\n📱 Processing {app_name} ({app_id})")
 
-        summaries.append(
-            {
-                "appName": app_name,
-                "status": "success" if parsed_reviews else "failed",
-                "totalReviews": len(parsed_reviews),
-                "countryCount": len(successful),
-                "spreadsheet": output_file,
-            }
-        )
+            all_reviews, successful, no_reviews, failed = fetch_reviews_threaded(
+                app_id, country_codes
+            )
+            parsed_reviews = parse_reviews(all_reviews)
+
+            if parsed_reviews:
+                # Create DataFrame and sort by date
+                df = create_pandas_dataframe(parsed_reviews).sort_values(
+                    by="date", ascending=False
+                )
+
+                # Add app name column to identify which app each review belongs to
+                df["app_name"] = app_name
+
+                # Write to Excel sheet (sanitize sheet name for Excel compatibility)
+                sheet_name = sanitize_filename(app_name)[
+                    :31
+                ]  # Excel sheet names limited to 31 chars
+                df.to_excel(writer, sheet_name=sheet_name, index=False)
+
+                summaries.append(
+                    {
+                        "appName": app_name,
+                        "status": "success",
+                        "totalReviews": len(parsed_reviews),
+                        "countryCount": len(successful),
+                        "spreadsheet": "ios_multiple_apps_reviews.xlsx",  # All apps use same filename
+                    }
+                )
+            else:
+                summaries.append(
+                    {
+                        "appName": app_name,
+                        "status": "failed",
+                        "totalReviews": 0,
+                        "countryCount": 0,
+                        "spreadsheet": "ios_multiple_apps_reviews.xlsx",  # Still reference the same file
+                    }
+                )
 
     return summaries

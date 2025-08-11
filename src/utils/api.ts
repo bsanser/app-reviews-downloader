@@ -64,19 +64,21 @@ export const downloadReviewsSpreadsheet = (
     return;
   }
 
-  results.forEach((result) => {
-    if (!result.spreadsheet) {
-      alert(`😅 Couldn't find a spreadsheet for ${result.appName}. Maybe it needs more love...`);
-      return;
-    }
+  // Find the first successful result to get the spreadsheet filename
+  const firstSuccessfulResult = results.find(result => result.status === "success" && result.spreadsheet);
+  
+  if (!firstSuccessfulResult) {
+    alert("😅 Couldn't find any successful results to download. Maybe they need more love...");
+    return;
+  }
 
-    const encodedFilename = encodeURIComponent(result.spreadsheet);
-    const url = `${API_BASE_URL}/api/download/${encodedFilename}`;
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = result.spreadsheet;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  });
+  // Download the single spreadsheet file that contains all apps
+  const encodedFilename = encodeURIComponent(firstSuccessfulResult.spreadsheet);
+  const url = `${API_BASE_URL}/api/download/${encodedFilename}`;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = firstSuccessfulResult.spreadsheet;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 };
