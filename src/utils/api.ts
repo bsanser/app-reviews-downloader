@@ -1,4 +1,4 @@
-import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
+import { SelectedApp, ReviewSummary, AppSearchResult, FetchReviewsResponse } from "./types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 
@@ -30,7 +30,7 @@ export const searchAppleStore = async (searchTerm: string): Promise<{ results: A
 // Api call to Python backend via Express (fetch reviews and summaries)
 export const fetchAppReviews = async (
   selectedApps: SelectedApp[]
-): Promise<{ results: ReviewSummary[]; error?: string }> => {
+): Promise<{ results: ReviewSummary[]; downloadKey?: string; error?: string }> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/fetch-reviews`, {
       method: "POST",
@@ -40,12 +40,12 @@ export const fetchAppReviews = async (
       body: JSON.stringify({ apps: selectedApps }),
     });
 
-    const data = await response.json();
+    const data: FetchReviewsResponse = await response.json();
     if (!response.ok) {
-      throw new Error(data.error || "Unknown error");
+      throw new Error((data as any).error || "Unknown error");
     }
 
-    return { results: data.results };
+    return { results: data.results, downloadKey: data.downloadKey };
   } catch (error) {
     console.error("Error fetching app reviews:", error);
     return {
@@ -55,29 +55,11 @@ export const fetchAppReviews = async (
   }
 };
 
-export const downloadReviewsSpreadsheet = (
-  selectedApps: SelectedApp[],
-  results: ReviewSummary[]
-): void => {
-  if (!results || results.length === 0) {
-    alert("🤷‍♀️ No results to download! Try harvesting some reviews first.");
-    return;
-  }
-
-  // Find the first successful result to get the spreadsheet filename
-  const firstSuccessfulResult = results.find(result => result.status === "success" && result.spreadsheet);
-  
-  if (!firstSuccessfulResult) {
-    alert("😅 Couldn't find any successful results to download. Maybe they need more love...");
-    return;
-  }
-
-  // Download the single spreadsheet file that contains all apps
-  const encodedFilename = encodeURIComponent(firstSuccessfulResult.spreadsheet);
-  const url = `${API_BASE_URL}/api/download/${encodedFilename}`;
+export const downloadReviewsSpreadsheet = (downloadKey: string, filename: string): void => {
+  const url = `${API_BASE_URL}/api/download/${encodeURIComponent(downloadKey)}`;
   const link = document.createElement("a");
   link.href = url;
-  link.download = firstSuccessfulResult.spreadsheet;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
