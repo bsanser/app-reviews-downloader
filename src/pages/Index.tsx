@@ -180,9 +180,6 @@ const Index = () => {
           )}
         </Card>
 
-        <footer className="text-center text-sm text-muted-foreground">
-          <p>Created with ❤️ and ☕</p>
-        </footer>
       </div>
     </div>
   );
