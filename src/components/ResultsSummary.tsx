@@ -15,11 +15,9 @@ export function ResultsSummary({ results, onReset, onDownload, error }: ResultsS
   if (error) {
     return (
       <div className="flex flex-col items-center space-y-6 p-6 animate-fade-in">
-        <img 
-          src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Em_-_Hydrochoerus_hydrochaeris_-_1.jpg/640px-Em_-_Hydrochoerus_hydrochaeris_-_1.jpg" 
-          alt="Confused capybara" 
-          className="w-48 h-48 object-cover rounded-full  border-harvest" 
-        />
+        <div className="w-48 h-48 rounded-full bg-secondary flex items-center justify-center text-8xl">
+          🦫
+        </div>
         <div className="text-center">
           <h3 className="text-xl font-bold mb-2">Oops! Something went wrong</h3>
           <p className="mb-4">{error || "Failed to harvest app reviews. Don't worry, even capybaras have bad days!"}</p>
