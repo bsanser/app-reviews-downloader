@@ -1,13 +1,13 @@
-import { SelectedApp, ReviewSummary, AppSearchResult, FetchReviewsResponse } from "./types";
+import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 
-// Api call to Node server to search the relevant app info in the App Store 
+// Api call to Node server to search the relevant app info in the App Store
 export const searchAppleStore = async (searchTerm: string): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/search-app?q=${encodeURIComponent(searchTerm)}`);
     const status = response.status;
-    
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       const errorMessage = errorData.error || "Search failed";
@@ -15,11 +15,11 @@ export const searchAppleStore = async (searchTerm: string): Promise<{ results: A
     }
 
     const data: AppSearchResult[] = await response.json();
-    
+
     if (!data || data.length === 0) {
       return { results: [], error: "App not found", status };
     }
-    
+
     return { results: data, status };
   } catch (error) {
     console.error("Error searching App Store:", error);
@@ -27,25 +27,29 @@ export const searchAppleStore = async (searchTerm: string): Promise<{ results: A
   }
 };
 
-// Api call to Python backend via Express (fetch reviews and summaries)
+// Fetches reviews and returns summaries + a blob URL for the spreadsheet download
 export const fetchAppReviews = async (
   selectedApps: SelectedApp[]
-): Promise<{ results: ReviewSummary[]; downloadKey?: string; error?: string }> => {
+): Promise<{ results: ReviewSummary[]; downloadUrl?: string; error?: string }> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/fetch-reviews`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ apps: selectedApps }),
     });
 
-    const data: FetchReviewsResponse = await response.json();
     if (!response.ok) {
-      throw new Error((data as any).error || "Unknown error");
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || "Unknown error");
     }
 
-    return { results: data.results, downloadKey: data.downloadKey };
+    const summariesHeader = response.headers.get("X-Review-Summaries") || "[]";
+    const results: ReviewSummary[] = JSON.parse(summariesHeader);
+
+    const blob = await response.blob();
+    const downloadUrl = URL.createObjectURL(blob);
+
+    return { results, downloadUrl };
   } catch (error) {
     console.error("Error fetching app reviews:", error);
     return {
@@ -55,12 +59,12 @@ export const fetchAppReviews = async (
   }
 };
 
-export const downloadReviewsSpreadsheet = (downloadKey: string, filename: string): void => {
-  const url = `${API_BASE_URL}/api/download/${encodeURIComponent(downloadKey)}`;
+export const downloadReviewsSpreadsheet = (downloadUrl: string, filename: string): void => {
   const link = document.createElement("a");
-  link.href = url;
+  link.href = downloadUrl;
   link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  URL.revokeObjectURL(downloadUrl);
 };

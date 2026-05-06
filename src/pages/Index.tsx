@@ -62,7 +62,7 @@ const Index = () => {
     }, 200);
 
     fetchAppReviews(selectedApps)
-      .then(({ results, downloadKey, error }) => {
+      .then(({ results, downloadUrl, error }) => {
         clearInterval(progressInterval);
 
         const success = !!results && results.length > 0;
@@ -72,7 +72,7 @@ const Index = () => {
           progress: 100,
           status: success ? "Completed!" : "No reviews found.",
           results: results || [],
-          downloadKey,
+          downloadUrl,
           error,
           hasFinished: true,
         });
@@ -103,13 +103,13 @@ const Index = () => {
   };
 
   const handleDownloadSpreadsheet = () => {
-    if (processing.downloadKey) {
+    if (processing.downloadUrl) {
       const appNames = processing.results
         .filter((r) => r.status === "success")
         .map((r) => r.appName.toLowerCase().split(/\s+/)[0].replace(/[^a-z0-9]/g, ""))
         .join("_");
       const filename = `ios_reviews_${appNames}.xlsx`;
-      downloadReviewsSpreadsheet(processing.downloadKey, filename);
+      downloadReviewsSpreadsheet(processing.downloadUrl, filename);
     }
   };
 

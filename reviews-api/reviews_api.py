@@ -1,14 +1,11 @@
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, make_response
 from generate_reviews import fetch_reviews_for_apps
 from flask_cors import CORS
-import uuid
 import os
+import json
 
 app = Flask(__name__)
-CORS(app)
-
-# In-memory store: download_key -> BytesIO buffer
-_excel_store = {}
+CORS(app, expose_headers=["X-Review-Summaries"])
 
 
 @app.route("/fetch-reviews", methods=["POST"])
@@ -22,27 +19,13 @@ def fetch_reviews():
     try:
         buffer, summaries = fetch_reviews_for_apps(apps)
 
-        download_key = str(uuid.uuid4())
-        _excel_store[download_key] = buffer
-
-        return jsonify({"results": summaries, "downloadKey": download_key})
+        response = make_response(buffer.getvalue())
+        response.headers["Content-Type"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        response.headers["X-Review-Summaries"] = json.dumps(summaries)
+        return response
     except Exception as e:
         print("Error:", str(e))
         return jsonify({"error": "Failed to fetch reviews"}), 500
-
-
-@app.route("/download/<key>", methods=["GET"])
-def download_file(key):
-    buffer = _excel_store.pop(key, None)
-    if buffer is None:
-        return jsonify({"error": "File not found"}), 404
-
-    return send_file(
-        buffer,
-        as_attachment=True,
-        download_name="ios_reviews.xlsx",
-        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
 
 
 if __name__ == "__main__":

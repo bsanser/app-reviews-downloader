@@ -19,17 +19,12 @@ export interface ReviewSummary {
   status: "success" | "failed";
 }
 
-export interface FetchReviewsResponse {
-  results: ReviewSummary[];
-  downloadKey: string;
-}
-
 export interface ProcessingState {
   isProcessing: boolean;
   progress: number;
   status: string;
   results: ReviewSummary[];
-  downloadKey?: string;
+  downloadUrl?: string;
   error?: string | null;
   hasFinished?: boolean;
 }

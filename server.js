@@ -1,13 +1,12 @@
 
 import express from "express";
 import cors from "cors";
-import { Readable } from "stream";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const PYTHON_API_URL = process.env.PYTHON_API_URL || "http://localhost:5001";
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ["X-Review-Summaries"] }));
 app.use(express.json());
 
 app.get("/api/search-app", async (req, res) => {
@@ -51,48 +50,36 @@ app.get("/api/search-app", async (req, res) => {
   }
 });
 
-app.get("/api/download/:filename", async (req, res) => {
-    const { filename } = req.params;
-  
-    try {
-      const response = await fetch(`http://localhost:5001/download/${filename}`);
-      if (!response.ok) {
-        return res.status(404).send("File not found");
-      }
-  
-      const buffer = await response.arrayBuffer();
-      const stream = Readable.from(Buffer.from(buffer));
-  
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      stream.pipe(res);
-    } catch (err) {
-      console.error("Error downloading file:", err);
-      res.status(500).send("Download failed");
-    }
-  });
-
 app.post("/api/fetch-reviews", async (req, res) => {
-    const apps = req.body.apps;
-  
-    if (!apps || !Array.isArray(apps)) {
-      return res.status(400).json({ error: "Missing apps array" });
+  const apps = req.body.apps;
+
+  if (!apps || !Array.isArray(apps)) {
+    return res.status(400).json({ error: "Missing apps array" });
+  }
+
+  try {
+    const response = await fetch(`${PYTHON_API_URL}/fetch-reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ apps }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      return res.status(500).json({ error: err.error || "Review fetch failed" });
     }
-  
-    try {
-      const response = await fetch(`${PYTHON_API_URL}/fetch-reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apps }),
-      });
-  
-      const data = await response.json();
-      res.json(data);
-    } catch (err) {
-      console.error("❌ Error contacting Python backend:", err);
-      res.status(500).json({ error: "Review fetch failed" });
-    }
-  });
+
+    const summaries = response.headers.get("X-Review-Summaries") || "[]";
+    const buffer = await response.arrayBuffer();
+
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("X-Review-Summaries", summaries);
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    console.error("❌ Error contacting Python backend:", err);
+    res.status(500).json({ error: "Review fetch failed" });
+  }
+});
 
 app.listen(PORT, () => {
   console.log(`✅ Backend running on http://localhost:${PORT}`);
