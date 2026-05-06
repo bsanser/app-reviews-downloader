@@ -65,7 +65,11 @@ app.post("/api/fetch-reviews", async (req, res) => {
     });
 
     if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
+      const err = await response.json().catch(() => null);
+      if (!err) {
+        // Got HTML instead of JSON — Python service is likely starting up
+        return res.status(503).json({ error: "backend_sleeping" });
+      }
       return res.status(500).json({ error: err.error || "Review fetch failed" });
     }
 
@@ -77,7 +81,7 @@ app.post("/api/fetch-reviews", async (req, res) => {
     res.send(Buffer.from(buffer));
   } catch (err) {
     console.error("❌ Error contacting Python backend:", err);
-    res.status(500).json({ error: "Review fetch failed" });
+    res.status(503).json({ error: "backend_sleeping" });
   }
 });
 

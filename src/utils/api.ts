@@ -40,7 +40,11 @@ export const fetchAppReviews = async (
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || "Unknown error");
+      const errorCode = data.error || "Unknown error";
+      if (errorCode === "backend_sleeping") {
+        throw new Error("backend_sleeping");
+      }
+      throw new Error(errorCode);
     }
 
     const summariesHeader = response.headers.get("X-Review-Summaries") || "[]";
@@ -52,10 +56,10 @@ export const fetchAppReviews = async (
     return { results, downloadUrl };
   } catch (error) {
     console.error("Error fetching app reviews:", error);
-    return {
-      results: [],
-      error: "Failed to fetch app reviews. Please try again later.",
-    };
+    const message = error instanceof Error && error.message === "backend_sleeping"
+      ? "The server may be waking up from a little siesta 🦫 Wait 30 seconds and try again."
+      : "Failed to fetch app reviews. Please try again later.";
+    return { results: [], error: message };
   }
 };
 
