@@ -5,6 +5,7 @@ import { Readable } from "stream";
 
 const app = express();
 const PORT = 3001;
+const PYTHON_API_URL = process.env.PYTHON_API_URL || "http://localhost:5001";
 
 app.use(cors());
 app.use(express.json());
@@ -79,7 +80,7 @@ app.post("/api/fetch-reviews", async (req, res) => {
     }
   
     try {
-      const response = await fetch("http://localhost:5001/fetch-reviews", {
+      const response = await fetch(`${PYTHON_API_URL}/fetch-reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ apps }),
