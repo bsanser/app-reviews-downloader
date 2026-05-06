@@ -1,85 +1,73 @@
 # App Reviews Downloader
 
-A small tool to find an app/s on the Apple App Store and download all its reviews into a spreadsheet.
-It runs a React UI, a Node/Express API, and a Python scraper.
+**[Try it live →](https://app-reviews-downloader.vercel.app/)**
+
+> The backend runs on Render's free tier, so the first request may take ~30 seconds to wake up — just try again if it fails.
+
+Read about why I built this on my blog: [girlmeetsbot.com](https://girlmeetsbot.com/projects/app-store-reviews-downloader)
+
+---
+
+A small tool to search for iOS apps on the App Store and download all their reviews into a spreadsheet — across every country, in one click.
 
 ![Screenshot](assets/app_screenshot.png)
 
 ## What it does
 
-- Searches for one or more apps on the Apple App Store
-- Fetches its app reviews worldwide
-- Exports them into a spreadsheet that can be downloaded
+- Searches for one or more iOS apps by name or App ID
+- Fetches reviews worldwide via the iTunes RSS API
+- Exports everything into an `.xlsx` spreadsheet (one sheet per app)
 
 ## Tech stack
 
-**Frontend**
+**Frontend** — Vercel
 - React + TypeScript (Vite)
-- shadcn-ui
-- Tailwind CSS
+- shadcn-ui + Tailwind CSS
 
-**Backend**
-- Node.js + Express
-- Puppeteer (scraping / automation)
-- Python (review scraping script)
+**Node backend** — Render
+- Express
+- Proxies app search to the iTunes Search API
+- Proxies review requests to the Python service
+
+**Python backend** — Render
+- Flask
+- Fetches reviews from the iTunes RSS API across all country codes in parallel
+- Streams the Excel file directly in the response
 
 ## Run locally
 
 ### First time setup
 ```bash
-# install JS deps
+# Install JS deps
 npm install
 
-# create + activate a Python venv (example)
+# Create and activate a Python venv
 python -m venv .venv
 source .venv/bin/activate
 
-# install Python deps (if you have a requirements file)
+# Install Python deps
 pip install -r reviews-api/requirements.txt
 ```
 
-### Daily run steps
+### Start all three services (separate terminals)
 
-**1) Activate virtual environment**
 ```bash
+# Terminal 1 — Python API
 source .venv/bin/activate
-```
+python reviews-api/reviews_api.py
 
-**2) Start the frontend (Vite dev server)**
-```bash
+# Terminal 2 — Node backend
+npm run backend
+
+# Terminal 3 — Frontend
 npm run dev
 ```
 
-**3) Start the backend (Node server)**
-```bash
-npm run backend
-```
-
-**4) Run the Python scraper**
-```bash
-python reviews-api/reviews_api.py
-```
-
-> Tip: you’ll usually want these running in separate terminals.
+Copy `env.example` to `.env` and fill in the values if running against non-local backends.
 
 ## Roadmap
 
-- [ ] **Review insights**
-  - [ ] Use aspect-based sentiment analysis and categorise raw reviews into actionable buckets: bugs, feature requests, negative feedback, praise
-
-- [ ] **Translation**
-  - [ ] Automatically translate non-English reviews into English (store original + translated text)
-
-- [ ] **More sources**
-  - [ ] Google Play reviews
-  - [ ] Add other review sources as needed
-
-- [ ] **Reliability & performance**
-  - [ ] Reuse Puppeteer sessions (pooling) instead of launching a new browser each time
-  - [ ] Add retries + timeouts around scraping
-  - [ ] Add health check endpoints
-  - [ ] Improve error handling and user-facing messages
-
-- [ ] **Operational polish**
-  - [ ] One command to run everything (e.g., `npm run start:all`)
-  - [ ] Standardize export format and output location
+- [ ] **Review insights** — aspect-based sentiment analysis into buckets: bugs, feature requests, praise
+- [ ] **Translation** — auto-translate non-English reviews, store original + translated
+- [ ] **More sources** — Google Play reviews
+- [ ] **One-command startup** — `npm run start:all`
