@@ -1,0 +1,17 @@
+services:
+  # Node.js backend (Express + iTunes search proxy)
+  - type: web
+    name: app-reviews-node
+    runtime: node
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: PYTHON_API_URL
+        sync: false  # Set this manually in Render dashboard to the Python service URL
+
+  # Python backend (Flask + review scraper)
+  - type: web
+    name: app-reviews-python
+    runtime: python
+    buildCommand: pip install -r reviews-api/requirements.txt
+    startCommand: cd reviews-api && python reviews_api.py

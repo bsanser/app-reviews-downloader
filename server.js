@@ -4,7 +4,7 @@ import cors from "cors";
 import { Readable } from "stream";
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 const PYTHON_API_URL = process.env.PYTHON_API_URL || "http://localhost:5001";
 
 app.use(cors());
