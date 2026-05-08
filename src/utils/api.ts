@@ -2,8 +2,13 @@ import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 
+const searchCache = new Map<string, AppSearchResult[]>();
+
 // Calls the iTunes Search API directly from the browser (CORS-enabled, no Node proxy needed)
 export const searchAppleStore = async (searchTerm: string, signal?: AbortSignal): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
+  const cached = searchCache.get(searchTerm);
+  if (cached) return { results: cached, status: 200 };
+
   try {
     const isAppId = /^\d+$/.test(searchTerm);
     const url = isAppId
@@ -32,6 +37,7 @@ export const searchAppleStore = async (searchTerm: string, signal?: AbortSignal)
       return { results: [], error: "App not found", status };
     }
 
+    searchCache.set(searchTerm, results);
     return { results, status };
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
