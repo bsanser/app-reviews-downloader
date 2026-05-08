@@ -1,7 +1,8 @@
 import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 import { APPS_INFO } from "./constants";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+// Empty string = same-origin (Vercel Function). Local dev: set VITE_API_BASE_URL=http://localhost:3001
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 const searchCache = new Map<string, AppSearchResult[]>();
 

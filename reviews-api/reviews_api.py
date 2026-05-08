@@ -8,6 +8,11 @@ app = Flask(__name__)
 CORS(app, expose_headers=["X-Review-Summaries"])
 
 
+@app.route("/health", methods=["GET"])
+def health():
+    return jsonify({"status": "ok"}), 200
+
+
 @app.route("/fetch-reviews", methods=["POST"])
 def fetch_reviews():
     data = request.get_json()
