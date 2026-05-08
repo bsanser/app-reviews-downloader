@@ -23,7 +23,7 @@ export const searchAppleStore = async (searchTerm: string, signal?: AbortSignal)
       .map((item: any) => ({
         id: String(item.trackId),
         name: item.trackName,
-        icon: item.artworkUrl512 || item.artworkUrl100 || item.artworkUrl60,
+        icon: item.artworkUrl100 || item.artworkUrl60 || item.artworkUrl512,
         developer: item.artistName,
       }))
       .filter((item: AppSearchResult) => item.id && item.name && item.icon);
