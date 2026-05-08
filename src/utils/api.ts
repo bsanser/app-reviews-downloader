@@ -2,26 +2,41 @@ import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 
-// Api call to Node server to search the relevant app info in the App Store
-export const searchAppleStore = async (searchTerm: string): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
+// Calls the iTunes Search API directly from the browser (CORS-enabled, no Node proxy needed)
+export const searchAppleStore = async (searchTerm: string, signal?: AbortSignal): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/search-app?q=${encodeURIComponent(searchTerm)}`);
+    const isAppId = /^\d+$/.test(searchTerm);
+    const url = isAppId
+      ? `https://itunes.apple.com/lookup?id=${encodeURIComponent(searchTerm)}&entity=software`
+      : `https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&entity=software&limit=10&country=us`;
+
+    const response = await fetch(url, { signal });
     const status = response.status;
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const errorMessage = errorData.error || "Search failed";
-      return { results: [], error: errorMessage, status };
+      return { results: [], error: "Search failed", status };
     }
 
-    const data: AppSearchResult[] = await response.json();
+    const data = await response.json();
+    const results: AppSearchResult[] = (data.results || [])
+      .filter((item: any) => item.kind === "software" || item.wrapperType === "software")
+      .map((item: any) => ({
+        id: String(item.trackId),
+        name: item.trackName,
+        icon: item.artworkUrl512 || item.artworkUrl100 || item.artworkUrl60,
+        developer: item.artistName,
+      }))
+      .filter((item: AppSearchResult) => item.id && item.name && item.icon);
 
-    if (!data || data.length === 0) {
+    if (results.length === 0) {
       return { results: [], error: "App not found", status };
     }
 
-    return { results: data, status };
+    return { results, status };
   } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      return { results: [], status: 0 };
+    }
     console.error("Error searching App Store:", error);
     return { results: [], error: "connection_error", status: 0 };
   }
