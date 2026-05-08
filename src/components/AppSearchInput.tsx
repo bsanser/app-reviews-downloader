@@ -1,10 +1,11 @@
 
-import React, { useState, FormEvent } from "react";
+import React, { useState, useEffect, useRef, FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, ImageOff } from "lucide-react";
 import { SelectedApp } from "@/utils/types";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAppSearch } from "@/hooks/useAppSearch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -27,10 +28,25 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
     hasMoreResults
   } = useAppSearch();
 
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    const trimmed = searchTerm.trim();
+    if (trimmed.length >= 3) {
+      debounceTimer.current = setTimeout(() => searchApp(trimmed), 400);
+    }
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, [searchTerm]);
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      searchApp(searchTerm.trim());
+    const trimmed = searchTerm.trim();
+    if (trimmed) {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      searchApp(trimmed);
     }
   };
 
@@ -56,7 +72,7 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Enter app name or ID..."
-          disabled={disabled || isSearching}
+          disabled={disabled}
           className="flex-1"
         />
         <Button type="submit" disabled={disabled || isSearching || !searchTerm.trim()}>
@@ -66,9 +82,16 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
       </form>
 
       {isSearching && (
-        <div className="text-center py-4 text-muted-foreground">
-          <p>Searching for "{searchTerm}"...</p>
-        </div>
+        <Card className="p-4">
+          <Skeleton className="h-4 w-32 mb-3" />
+          <div className="flex items-center gap-3 p-2">
+            <Skeleton className="w-10 h-10 rounded-lg shrink-0" />
+            <div className="flex flex-col gap-2 flex-1">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+          </div>
+        </Card>
       )}
 
       {error && (

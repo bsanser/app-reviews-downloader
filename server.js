@@ -9,46 +9,7 @@ const PYTHON_API_URL = process.env.PYTHON_API_URL || "http://localhost:5001";
 app.use(cors({ exposedHeaders: ["X-Review-Summaries"] }));
 app.use(express.json());
 
-app.get("/api/search-app", async (req, res) => {
-  const query = req.query.q;
-  if (!query) {
-    return res.status(400).json({ error: "Missing query parameter" });
-  }
-
-  try {
-    const isAppId = /^\d+$/.test(query);
-
-    // Use lookup endpoint for numeric IDs, search endpoint for name queries
-    const url = isAppId
-      ? `https://itunes.apple.com/lookup?id=${query}&entity=software`
-      : `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=software&limit=10&country=us`;
-
-    console.log(`==== App ${isAppId ? "ID" : "Name"} Search ====`);
-    console.log(`Query: ${query}`);
-    console.log(`URL: ${url}`);
-
-    const response = await fetch(url);
-    if (!response.ok) {
-      return res.json([]);
-    }
-
-    const data = await response.json();
-    const results = (data.results || [])
-      .filter((item) => item.kind === "software" || item.wrapperType === "software")
-      .map((item) => ({
-        id: String(item.trackId),
-        name: item.trackName,
-        icon: item.artworkUrl512 || item.artworkUrl100 || item.artworkUrl60,
-      }))
-      .filter((item) => item.id && item.name && item.icon);
-
-    console.log(`Search results: ${results.length} found`);
-    res.json(results);
-  } catch (error) {
-    console.error("Search error details:", error);
-    res.status(500).json({ error: "Failed to fetch search results" });
-  }
-});
+// /api/search-app removed: browser now calls itunes.apple.com directly (CORS-enabled)
 
 app.post("/api/fetch-reviews", async (req, res) => {
   const apps = req.body.apps;

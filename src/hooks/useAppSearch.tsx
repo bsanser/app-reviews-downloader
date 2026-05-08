@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { SelectedApp, AppSearchResult } from '@/utils/types';
 import { searchAppleStore } from '@/utils/api';
 
@@ -8,19 +8,26 @@ export function useAppSearch() {
   const [currentResultIndex, setCurrentResultIndex] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const searchApp = async (searchTerm: string) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsSearching(true);
     setError(null);
     setSearchResults([]);
     setCurrentResultIndex(0);
-    
+
     try {
       // Determine if this is likely an app ID search (only digits)
       const isAppIdSearch = /^\d+$/.test(searchTerm);
       console.log(`Searching for ${isAppIdSearch ? "app ID" : "app name"}: ${searchTerm}`);
-      
-      const { results, error, status } = await searchAppleStore(searchTerm);
+
+      const { results, error, status } = await searchAppleStore(searchTerm, controller.signal);
+
+      if (controller.signal.aborted) return;
       
       if (error) {
         if (error === "connection_error") {
