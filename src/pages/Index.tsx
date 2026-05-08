@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AppSearchInput } from "@/components/AppSearchInput";
 import { SelectedAppsList } from "@/components/SelectedAppsList";
 import { ProcessingIndicator } from "@/components/ProcessingIndicator";
@@ -11,6 +11,9 @@ import { SelectedApp, ProcessingState, ReviewSummary } from "@/utils/types";
 import { fetchAppReviews, downloadReviewsSpreadsheet } from "@/utils/api";
 
 const Index = () => {
+  // Fire-and-forget: wake the Python backend while the user reads the UI
+  useEffect(() => { fetch("/api/warmup").catch(() => {}); }, []);
+
   const [selectedApps, setSelectedApps] = useState<SelectedApp[]>([]);
   const [processing, setProcessing] = useState<ProcessingState>({
     isProcessing: false,
