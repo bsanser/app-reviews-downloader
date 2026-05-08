@@ -1,4 +1,14 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "functions": {
+    "api/fetch-reviews.ts": { "maxDuration": 60 },
+    "api/warmup.ts": { "maxDuration": 10 }
+  },
+  "headers": [
+    {
+      "source": "/api/fetch-reviews",
+      "headers": [{ "key": "Access-Control-Expose-Headers", "value": "X-Review-Summaries" }]
+    }
+  ]
 }
