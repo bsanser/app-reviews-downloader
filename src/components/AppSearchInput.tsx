@@ -1,5 +1,5 @@
 
-import React, { useState, FormEvent } from "react";
+import React, { useState, useEffect, useRef, FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, ImageOff } from "lucide-react";
@@ -28,10 +28,25 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
     hasMoreResults
   } = useAppSearch();
 
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    const trimmed = searchTerm.trim();
+    if (trimmed.length >= 3) {
+      debounceTimer.current = setTimeout(() => searchApp(trimmed), 400);
+    }
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, [searchTerm]);
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      searchApp(searchTerm.trim());
+    const trimmed = searchTerm.trim();
+    if (trimmed) {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      searchApp(trimmed);
     }
   };
 
@@ -57,7 +72,7 @@ export function AppSearchInput({ onAppSelect, disabled }: AppSearchInputProps) {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Enter app name or ID..."
-          disabled={disabled || isSearching}
+          disabled={disabled}
           className="flex-1"
         />
         <Button type="submit" disabled={disabled || isSearching || !searchTerm.trim()}>
