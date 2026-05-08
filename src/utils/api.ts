@@ -1,4 +1,5 @@
 import { SelectedApp, ReviewSummary, AppSearchResult } from "./types";
+import { APPS_INFO } from "./constants";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 
@@ -8,6 +9,12 @@ const searchCache = new Map<string, AppSearchResult[]>();
 export const searchAppleStore = async (searchTerm: string, signal?: AbortSignal): Promise<{ results: AppSearchResult[]; error?: string; status?: number }> => {
   const cached = searchCache.get(searchTerm);
   if (cached) return { results: cached, status: 200 };
+
+  const normalizedTerm = searchTerm.trim().toLowerCase();
+  const localMatch = APPS_INFO.find(app => app.name.toLowerCase() === normalizedTerm);
+  if (localMatch) {
+    return { results: [{ id: localMatch.id, name: localMatch.name, icon: localMatch.icon, developer: localMatch.developer }], status: 200 };
+  }
 
   try {
     const isAppId = /^\d+$/.test(searchTerm);
